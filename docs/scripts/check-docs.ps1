@@ -236,6 +236,7 @@ function Read-Namespace($Base, $Namespace, $AllowPlaceholders, $Required) {
 
 function Test-Links {
     $byPath = @{}
+    $examplesPath = Join-Path $script:RootPath 'examples'
     foreach ($doc in $script:Documents) { $byPath[$doc.Path] = $doc }
     foreach ($link in $script:Links) {
         $target = $link.Target
@@ -247,7 +248,11 @@ function Test-Links {
             $target = [Uri]::UnescapeDataString($target)
             if ($target -match '[\x00\r\n\x1c]') { throw 'control character in link' }
             $path = [IO.Path]::GetFullPath((Join-Path (Split-Path $link.File -Parent) $target))
-            if (-not (Test-Path -LiteralPath $path)) { Add-Problem $link.File $link.Line "link target does not exist: $($link.Target)"; continue }
+            if (-not (Test-Path -LiteralPath $path)) {
+                # Examples are optional, including individual files removed after adoption.
+                if ($path -eq $examplesPath -or $path.StartsWith($examplesPath + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) { continue }
+                Add-Problem $link.File $link.Line "link target does not exist: $($link.Target)"; continue
+            }
         }
         catch { Add-Problem $link.File $link.Line 'invalid link destination'; continue }
         if ([IO.Path]::GetFileName($link.File) -ceq 'index.md' -and $byPath.ContainsKey($path) -and $byPath[$path].Kind) {

@@ -80,7 +80,7 @@ bash ./scripts/check-docs.sh --template
 ```
 
 導入先へはREADME、index、4種類の雛形、`scripts/`、必要なら`examples/`を`docs/`へコピーする。
-`examples/`を省く場合は、このREADMEの完成例への案内も削除する。
+`examples/`は導入先で省略・削除してよい。完成例への案内が残っていても、存在しない`examples/`内のリンク先は検査エラーにしない。
 
 同梱の`.gitattributes`もコピーするか、`.sh`のLF・`.ps1`のCRLF指定を既存設定へ取り込む。
 
@@ -104,7 +104,8 @@ Windowsの実行ポリシーでスクリプトを実行できない場合は、�
 CIにも同じコマンドを設定できるが、このテンプレートは特定サービス向けのCI設定を追加しない。
 
 `-Template` / `--template`が許可するのはルートのREADME・indexの未記入欄だけで、実文書の検査は緩めない。
-`examples/`の完成例は常に未記入欄を許可せず検査し、文書IDとADRの置換関係は実文書とは別枠で照合する。
+`examples/`は存在する対象ファイルだけを検査し、フォルダーや個々のファイルがなければスキップする。存在する完成例は未記入欄を許可せず検査し、文書IDとADRの置換関係は実文書とは別枠で照合する。
+相対リンクは解決後のパスが検査ルートの`examples/`自身またはその配下である場合に限り、リンク先がなくてもエラーにしない。それ以外のリンク切れと、ルートのREADME・indexの欠落は引き続きエラーにする。
 
 検査器を変更した場合は、Windowsで`.\scripts\tests\run-tests.ps1`、Linuxで`bash ./scripts/tests/run-tests.sh`を実行する。
 回帰テストは`examples/`を入力に使うため、テストを実行する環境には完成例もコピーする。
