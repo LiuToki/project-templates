@@ -1,5 +1,16 @@
 # case	exit	operation	file	before	after	diagnostic
 valid	0	noop	-	-	-	-
+examples_absent	0	append	README.md	-	\n[Examples](examples/)\n[Guide](examples/README.md)\n[Sample](examples/spec/missing.md)\n	-
+examples_partial	0	put	examples/README.md	-	# Examples\n[Removed sample](spec/missing.md)\n	-
+examples_existing_invalid	1	put	examples/spec/bad.md	-	# Missing metadata\n	front matter must start
+examples_existing_readme_invalid	1	put	examples/README.md	-	{{unfilled}}\n	unfilled placeholder
+examples_existing_valid	0	put	examples/spec/_template.md	-	{{template}}\n	-
+examples_existing_valid	0	copy	@SPEC@	-	examples/@SPEC@	-
+examples_existing_valid	0	put	examples/adr/_template.md	-	{{template}}\n	-
+examples_existing_valid	0	copy	@ADR@	-	examples/@ADR@	-
+examples_normalized_link	0	append	@SPEC@	-	\n[Example](../%65xamples/spec/../missing.md#section)\n	-
+examples_sibling_not_exempt	1	append	README.md	-	\n[Missing](examples-other/missing.md)\n	link target does not exist
+examples_parent_not_exempt	1	append	README.md	-	\n[Missing](examples/../missing.md)\n	link target does not exist
 missing_owner	1	replace	@SPEC@	owners:	# owners:	owners must
 invalid_date	1	replace	@SPEC@	20261013	20260230	updated must
 unquoted_date	1	replace	@SPEC@	updated: "20261013"	updated: 20261013	updated must

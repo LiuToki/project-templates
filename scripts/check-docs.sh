@@ -313,7 +313,11 @@ check_links() {
         done
         target=$decoded$target
         path=$(realpath -m -- "${file%/*}/$target")
-        if [[ ! -e $path ]]; then error "$file" "${ref_lines[$i]}" "link target does not exist: ${refs[$i]}"; continue; fi
+        if [[ ! -e $path ]]; then
+            # Examples are optional, including individual files removed after adoption.
+            [[ $path != "$root/examples" && $path != "$root/examples/"* ]] || continue
+            error "$file" "${ref_lines[$i]}" "link target does not exist: ${refs[$i]}"; continue
+        fi
         if [[ ${file##*/} == index.md && ${meta["$path${sep}type"]+exists} ]]; then
             get "$path" type; kind=$value; get "$path" status; status=$value
             expected=Active; [[ $kind != research ]] || expected=Complete
