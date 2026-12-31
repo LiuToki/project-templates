@@ -1,0 +1,46 @@
+# SemVer の完全な表記を保持し、project(VERSION ...) には数値部分だけを渡す。
+function(parse_semver value prefix)
+    set(number "(0|[1-9][0-9]*)")
+    set(ids "[0-9A-Za-z-]+([.][0-9A-Za-z-]+)*")
+    set(pattern "^${number}[.]${number}[.]${number}(-(${ids}))?([+](${ids}))?$")
+    if(NOT "${value}" MATCHES "${pattern}")
+        message(FATAL_ERROR "Invalid ${prefix}: '${value}'. Expected MAJOR.MINOR.PATCH[-PRERELEASE][+METADATA].")
+    endif()
+
+    set(core "${CMAKE_MATCH_1}.${CMAKE_MATCH_2}.${CMAKE_MATCH_3}")
+    set(prerelease "${CMAKE_MATCH_5}")
+    set(metadata "${CMAKE_MATCH_8}")
+    # 数字だけのプレリリース識別子には先頭の 0 を許さない。メタデータは対象外。
+    if(prerelease MATCHES "(^|[.])0[0-9]+([.]|$)")
+        message(FATAL_ERROR "Invalid ${prefix}: '${value}'. Numeric prerelease identifiers cannot have leading zeros.")
+    endif()
+
+    set(${prefix}_FULL "${value}" PARENT_SCOPE)
+    set(${prefix}_CORE "${core}" PARENT_SCOPE)
+    set(${prefix}_PRERELEASE "${prerelease}" PARENT_SCOPE)
+    set(${prefix}_METADATA "${metadata}" PARENT_SCOPE)
+endfunction()
+
+# Windows の固定長バージョンは 16 ビットの整数 4 個。文字列版には常に完全な表記を使う。
+function(windows_version_numbers prefix output)
+    string(REPLACE "." ";" parts "${${prefix}_CORE}")
+    foreach(part IN LISTS parts)
+        if(part GREATER 65535)
+            message(FATAL_ERROR "${prefix}: '${part}' exceeds the Windows version limit of 65535.")
+        endif()
+    endforeach()
+
+    set(revision 0)
+    # +build.N または +build.N.xxx のときだけ N を第 4 要素に使う。
+    if("${${prefix}_METADATA}" MATCHES "^build[.]([0-9]+)([.]|$)")
+        string(REGEX REPLACE "^0+" "" build "${CMAKE_MATCH_1}")
+        if(build GREATER 65535)
+            message(WARNING "${prefix}: build number exceeds 65535. Using 0 for the Windows revision.")
+        elseif(NOT build STREQUAL "")
+            set(revision "${build}")
+        endif()
+    endif()
+    list(APPEND parts "${revision}")
+    list(JOIN parts "," numbers)
+    set(${output} "${numbers}" PARENT_SCOPE)
+endfunction()

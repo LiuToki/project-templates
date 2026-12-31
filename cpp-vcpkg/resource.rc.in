@@ -1,40 +1,57 @@
+#pragma code_page(65001)
+
+#include <winnt.rh>
 #include <winver.h>
 
-#define VER_FILEVERSION             @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0
-#define VER_FILEVERSION_STR         "@PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0\0"
+// 日本語 (日本). 英語 (米国) に変更するときは下の Translation と BLOCK も合わせる.
+// LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
+LANGUAGE LANG_JAPANESE, SUBLANG_JAPANESE_JAPAN
 
-#define VER_PRODUCTVERSION          @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0
-#define VER_PRODUCTVERSION_STR      "@PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0\0"
+#cmakedefine APP_ICON "@APP_ICON@"
+#ifdef APP_ICON
+// app.ico SHA256: @APP_ICON_SHA256@
+101 ICON APP_ICON
+#endif
+
+#define VER_FILEVERSION             @SOFTWARE_VERSION_NUMBERS@
+#define VER_FILEVERSION_STR         "@SOFTWARE_VERSION_FULL@\0"
+
+#define VER_PRODUCTVERSION          @PRODUCT_VERSION_NUMBERS@
+#define VER_PRODUCTVERSION_STR      "@PRODUCT_VERSION_FULL@\0"
 
 VS_VERSION_INFO    VERSIONINFO
 FILEVERSION        VER_FILEVERSION
 PRODUCTVERSION     VER_PRODUCTVERSION
 FILEFLAGSMASK      VS_FFI_FILEFLAGSMASK
 #ifdef _DEBUG
- FILEFLAGS 0x1L
+ FILEFLAGS (VS_FF_DEBUG | @PRERELEASE_FLAG@)
 #else
- FILEFLAGS 0x0L
+ FILEFLAGS @PRERELEASE_FLAG@
 #endif
 FILEOS             0x4L
-FILETYPE           0x1L
+FILETYPE           @RC_FILE_TYPE@
 FILESUBTYPE        0x0L
 BEGIN
     BLOCK "VarFileInfo"
     BEGIN
+        // 英語 (米国) は 0x0409, 1200. 1200 はバージョン情報の Unicode コードページ.
         VALUE "Translation", 0x0411, 1200
     END
 
     BLOCK "StringFileInfo"
     BEGIN
-        BLOCK "040904E4"
+        // 英語 (米国) は "040904B0". 末尾の 04B0 は 1200 の 16 進表記.
+        BLOCK "041104B0"
         BEGIN
-            VALUE "CompanyName",      "Company"
-//            VALUE "FileDescription",  "cpp-vcpkg"
+            VALUE "CompanyName",      "@RC_PRODUCT_COMPANY_NAME@\0"
+            // ファイルの説明を固定する場合は、下の FileDescription を次の例に置き換える.
+            // VALUE "FileDescription",  "Sample Application\0"
+            VALUE "FileDescription",  "@RC_ARTIFACT_FILE_DESCRIPTION@\0"
             VALUE "FileVersion",      VER_FILEVERSION_STR
-            VALUE "InternalName",     "cpp-vcpkg\0"
-            VALUE "LegalCopyright", "Copyright (C) 2023 LiuToki All rights reserved."
-            VALUE "OriginalFilename", "cpp-vcpkg.exe\0"
-            VALUE "ProductName",      "cpp-vcpkg\0"
+            VALUE "InternalName",     "@RC_INTERNAL_NAME@\0"
+            VALUE "LegalCopyright",   "@RC_PRODUCT_COPYRIGHT@\0"
+            VALUE "OriginalFilename", "@RC_ORIGINAL_FILENAME@\0"
+            VALUE "ProductName",      "@CMAKE_PROJECT_NAME@\0"
             VALUE "ProductVersion",   VER_PRODUCTVERSION_STR
         END
     END

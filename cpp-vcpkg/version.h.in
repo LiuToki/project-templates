@@ -1,10 +1,36 @@
 #ifndef VERSION_H_
 #define VERSION_H_
 
-static inline constexpr const char* CPP_VCPKG_MAJOR_VERSION = "@PROJECT_VERSION_MAJOR@";
-static inline constexpr const char* CPP_VCPKG_MINOR_VERSION = "@PROJECT_VERSION_MINOR@";
-static inline constexpr const char* CPP_VCPKG_PATCH_VERSION = "@PROJECT_VERSION_PATCH@";
+#include <string_view>
 
-static inline constexpr const char* CPP_VCPKG_VERSION_STRING = "@PROJECT_VERSION_MAJOR@.@PROJECT_VERSION_MINOR@.@PROJECT_VERSION_PATCH@";
+namespace version {
+inline constexpr const char* name = "@PROJECT_NAME@";
+inline constexpr const char* major_string = "@PROJECT_VERSION_MAJOR@";
+inline constexpr const char* minor_string = "@PROJECT_VERSION_MINOR@";
+inline constexpr const char* patch_string = "@PROJECT_VERSION_PATCH@";
+inline constexpr const char* full_string = "@SOFTWARE_VERSION_FULL@";
+
+inline constexpr int major = @PROJECT_VERSION_MAJOR@;
+inline constexpr int minor = @PROJECT_VERSION_MINOR@;
+inline constexpr int patch = @PROJECT_VERSION_PATCH@;
+inline constexpr std::string_view core = "@SOFTWARE_VERSION_CORE@";
+inline constexpr std::string_view prerelease = "@SOFTWARE_VERSION_PRERELEASE@";
+inline constexpr std::string_view metadata = "@SOFTWARE_VERSION_METADATA@";
+inline constexpr std::string_view full = full_string;
+
+namespace product {
+inline constexpr const char* name = "@CMAKE_PROJECT_NAME@";
+inline constexpr const char* full_string = "@PRODUCT_VERSION_FULL@";
+inline constexpr std::string_view core = "@PRODUCT_VERSION_CORE@";
+inline constexpr std::string_view prerelease = "@PRODUCT_VERSION_PRERELEASE@";
+inline constexpr std::string_view metadata = "@PRODUCT_VERSION_METADATA@";
+inline constexpr std::string_view full = full_string;
+}
+
+// The toolset may have changed since CMake configured the build.
+// After a compiler update, reconfigure with --fresh and rebuild with --clean-first.
+inline constexpr std::string_view compiler_id = "@CMAKE_CXX_COMPILER_ID@";
+inline constexpr std::string_view compiler_version = "@CMAKE_CXX_COMPILER_VERSION@";
+}
 
 #endif  // VERSION_H_

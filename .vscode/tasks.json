@@ -1,146 +1,276 @@
 {
     "version": "2.0.0",
-    "windows": {
-        "options": {
-            "shell": {
-                "executable": "cmd.exe",
-                "args": [
-                    "/C",
-                    "\"C:/Program Files/Microsoft Visual Studio/2022/Community/Common7/Tools/VsDevCmd.bat\"",
-                    "&&"
-                ]
-            },
-            "cwd": "${workspaceFolder}/build"
-        }
-    },
-    "linux": {
-        "options": {
-            "shell": {
-                "executable": "sh",
-                "args": ["-c"]
-            },
-            "cwd": "${workspaceFolder}/build"
-        }
+    "options": {
+        "cwd": "${workspaceFolder}"
     },
     "tasks": [
-    // -----------------------------
-    // Windows Debug ビルド
-    // -----------------------------
-    {
-        "label": "build-windows-x64-debug",
-        "type": "shell",
-        "command": "cmake",
-        "args": [
-            "--build",
-            "--preset",
-            "windows-x64-debug"
-        ],
-        // VSCodeの「実行」ボタンでビルド動作として扱いたい場合:
-        "group": {
-            "kind": "build",
-            "isDefault": true
-        }
-    },
-    // -----------------------------
-    // Windows Verbose Debug ビルド
-    // -----------------------------
-    {
-        "label": "build-windows-x64-debug-verbose",
-        "type": "shell",
-        "command": "cmake",
-        "args": [
-            "--build",
-            "--preset",
-            "windows-x64-debug-verbose"
-        ],
-        // VSCodeの「実行」ボタンでビルド動作として扱いたい場合:
-        "group": {
-            "kind": "build",
-            "isDefault": true
-        }
-    },
-    // -----------------------------
-    // Windows Release ビルド
-    // -----------------------------
-    {
-        "label": "build-windows-x64-release",
-        "type": "shell",
-        "command": "cmake",
-        "args": [
-            "--build",
-            "--preset",
-            "windows-x64-release"
-        ],
-        "group": "build"
-    },
-    // -----------------------------
-    // Linux Debug ビルド
-    // -----------------------------
-    {
-        "label": "build-linux-x64-debug",
-        "type": "shell",
-        "command": "cmake",
-        "args": [
-            "--build",
-            "--preset",
-            "linux-x64-debug"
-        ],
-        "group": "build"
-    },
-    // -----------------------------
-    // Linux Verbose Debug ビルド
-    // -----------------------------
-    {
-        "label": "build-linux-x64-debug-verbose",
-        "type": "shell",
-        "command": "cmake",
-        "args": [
-            "--build",
-            "--preset",
-            "linux-x64-debug-verbose"
-        ],
-        "group": "build"
-    },
-    // -----------------------------
-    // Linux Release ビルド
-    // -----------------------------
-    {
-        "label": "build-linux-x64-release",
-        "type": "shell",
-        "command": "cmake",
-        "args": [
-            "--build",
-            "--preset",
-            "linux-x64-release"
-        ],
-        "group": "build"
-    },
-    // -----------------------------
-    // Windows Test
-    // -----------------------------
-    {
-        "label": "test-windows-x64",
-        "type": "shell",
-        "command": "ctest",
-        "args": [
-            "--preset",
-            "test-windows-x64"
-        ],
-        "group": {
-            "kind": "test",
-            "isDefault": true
+        // -----------------------------
+        // Windows Debug ビルド
+        // Linux Debug ビルド
+        // -----------------------------
+        {
+            "label": "build-x64-debug",
+            "type": "process",
+            "command": "cmake",
+            "windows": {
+                "args": ["--workflow", "--preset", "build-windows-x64-debug"],
+                "problemMatcher": ["$msCompile"]
+            },
+            "linux": {
+                "args": ["--workflow", "--preset", "build-linux-x64-debug"],
+                "problemMatcher": ["$gcc"]
+            },
+            // launch.json の通常の Debug 構成では、preLaunchTask に "build-x64-debug" を指定し、
+            // アプリの起動前にこのタスクでビルドする。
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            }
         },
-        "problemMatcher": []
-    },
-    {
-        "label": "test-linux-x64",
-        "type": "shell",
-        "command": "ctest",
-        "args": [
-            "--preset",
-            "test-linux-x64"
-        ],
-        "problemMatcher": []
-    }
+        // -----------------------------
+        // Windows Verbose Debug ビルド
+        // Linux Verbose Debug ビルド
+        // -----------------------------
+        {
+            "label": "build-x64-debug-verbose",
+            "type": "process",
+            "command": "cmake",
+            "windows": {
+                "args": ["--workflow", "--preset", "build-windows-x64-debug-verbose"],
+                "problemMatcher": ["$msCompile"]
+            },
+            "linux": {
+                "args": ["--workflow", "--preset", "build-linux-x64-debug-verbose"],
+                "problemMatcher": ["$gcc"]
+            },
+            // アプリの起動前にビルドの詳細ログを表示する場合は、launch.json の通常の Debug 構成で
+            // preLaunchTask を "build-x64-debug-verbose" に変更する。
+            "group": "build"
+        },
+        // -----------------------------
+        // テストのデバッグ用にアプリとテストをビルドする。CTest は実行しない。
+        // -----------------------------
+        {
+            "label": "build-x64-debug-test",
+            "type": "process",
+            "command": "cmake",
+            "windows": {
+                "args": ["--workflow", "--preset", "build-windows-x64-debug-test"],
+                "problemMatcher": ["$msCompile"]
+            },
+            "linux": {
+                "args": ["--workflow", "--preset", "build-linux-x64-debug-test"],
+                "problemMatcher": ["$gcc"]
+            },
+            "group": "build"
+        },
+        // -----------------------------
+        // ASan 用のアプリとテストを同時にビルドする。起動するのは launch.json で選んだ実行ファイルだけ。
+        // -----------------------------
+        {
+            "label": "build-x64-debug-test-asan",
+            "type": "process",
+            "command": "cmake",
+            "windows": {
+                "args": ["--workflow", "--preset", "build-windows-x64-debug-test-asan"],
+                "problemMatcher": ["$msCompile"]
+            },
+            "linux": {
+                "args": ["--workflow", "--preset", "build-linux-x64-debug-test-asan"],
+                "problemMatcher": ["$gcc"]
+            },
+            "group": "build"
+        },
+        // -----------------------------
+        // Windows Release ビルド
+        // Linux Release ビルド
+        // -----------------------------
+        {
+            "label": "build-x64-release",
+            "type": "process",
+            "command": "cmake",
+            "windows": {
+                "args": ["--workflow", "--preset", "build-windows-x64-release"],
+                "problemMatcher": ["$msCompile"]
+            },
+            "linux": {
+                "args": ["--workflow", "--preset", "build-linux-x64-release"],
+                "problemMatcher": ["$gcc"]
+            },
+            "group": "build"
+        },
+        // -----------------------------
+        // Windows Verbose Release ビルド
+        // Linux Verbose Release ビルド
+        // -----------------------------
+        {
+            "label": "build-x64-release-verbose",
+            "type": "process",
+            "command": "cmake",
+            "windows": {
+                "args": ["--workflow", "--preset", "build-windows-x64-release-verbose"],
+                "problemMatcher": ["$msCompile"]
+            },
+            "linux": {
+                "args": ["--workflow", "--preset", "build-linux-x64-release-verbose"],
+                "problemMatcher": ["$gcc"]
+            },
+            "group": "build"
+        },
+        // -----------------------------
+        // 構成・ビルド・テスト（ASan は AddressSanitizer を有効にする）
+        // -----------------------------
+        {
+            "label": "verify-x64",
+            "type": "process",
+            "command": "cmake",
+            "windows": {
+                "args": ["--workflow", "--preset", "verify-windows-x64"],
+                "problemMatcher": ["$msCompile"]
+            },
+            "linux": {
+                "args": ["--workflow", "--preset", "verify-linux-x64"],
+                "problemMatcher": ["$gcc"]
+            },
+            "group": {
+                "kind": "test",
+                "isDefault": true
+            }
+        },
+        {
+            "label": "verify-x64-verbose",
+            "type": "process",
+            "command": "cmake",
+            "windows": {
+                "args": ["--workflow", "--preset", "verify-windows-x64-verbose"],
+                "problemMatcher": ["$msCompile"]
+            },
+            "linux": {
+                "args": ["--workflow", "--preset", "verify-linux-x64-verbose"],
+                "problemMatcher": ["$gcc"]
+            },
+            "group": "test"
+        },
+        {
+            "label": "verify-x64-asan",
+            "type": "process",
+            "command": "cmake",
+            "windows": {
+                "args": ["--workflow", "--preset", "verify-windows-x64-asan"],
+                "problemMatcher": ["$msCompile"]
+            },
+            "linux": {
+                "args": ["--workflow", "--preset", "verify-linux-x64-asan"],
+                "problemMatcher": ["$gcc"]
+            },
+            "group": "test"
+        },
+        {
+            "label": "verify-x64-asan-verbose",
+            "type": "process",
+            "command": "cmake",
+            "windows": {
+                "args": ["--workflow", "--preset", "verify-windows-x64-asan-verbose"],
+                "problemMatcher": ["$msCompile"]
+            },
+            "linux": {
+                "args": ["--workflow", "--preset", "verify-linux-x64-asan-verbose"],
+                "problemMatcher": ["$gcc"]
+            },
+            "group": "test"
+        },
+        // -----------------------------
+        // Windows Test
+        // Linux Test
+        // -----------------------------
+        // ビルド済みのテストだけを実行する。変更を反映する場合は verify-* を使う。
+        {
+            "label": "test-x64",
+            "type": "process",
+            "command": "ctest",
+            "windows": {
+                "args": ["--preset", "test-windows-x64"]
+            },
+            "linux": {
+                "args": ["--preset", "test-linux-x64"]
+            },
+            "problemMatcher": [],
+            "group": "test"
+        },
+        {
+            "label": "test-x64-verbose",
+            "type": "process",
+            "command": "ctest",
+            "windows": {
+                "args": ["--preset", "test-windows-x64-verbose"]
+            },
+            "linux": {
+                "args": ["--preset", "test-linux-x64-verbose"]
+            },
+            "problemMatcher": [],
+            "group": "test"
+        },
+        {
+            "label": "test-x64-asan",
+            "type": "process",
+            "command": "ctest",
+            "windows": {
+                "args": ["--preset", "test-windows-x64-asan"]
+            },
+            "linux": {
+                "args": ["--preset", "test-linux-x64-asan"]
+            },
+            "problemMatcher": [],
+            "group": "test"
+        },
+        {
+            "label": "test-x64-asan-verbose",
+            "type": "process",
+            "command": "ctest",
+            "windows": {
+                "args": ["--preset", "test-windows-x64-asan-verbose"]
+            },
+            "linux": {
+                "args": ["--preset", "test-linux-x64-asan-verbose"]
+            },
+            "problemMatcher": [],
+            "group": "test"
+        },
+        // -----------------------------
+        // Release ビルド後に install/${presetName}/ へ配置する。
+        // -----------------------------
+        {
+            "label": "install-x64-release",
+            "dependsOn": "build-x64-release",
+            "type": "process",
+            "command": "cmake",
+            "windows": {
+                "args": ["--install", "build/windows-x64-release", "--config", "RelWithDebInfo"]
+            },
+            "linux": {
+                "args": ["--install", "build/linux-x64-release"]
+            },
+            "problemMatcher": []
+        },
+        // -----------------------------
+        // vcpkg 本体の初期化・更新は手動で実行する。ビルドやテストからはこれらのタスクを呼び出さない。
+        // vcpkg.json に指定した依存ライブラリは、CMake の構成時に vcpkg が自動で導入する。
+        // -----------------------------
+        {
+            "label": "vcpkg-initialize",
+            "detail": "新規プロジェクトで vcpkg を登録し、既存プロジェクトでは固定済みの版を復元します。",
+            "type": "process",
+            "command": "cmake",
+            "args": ["-P", "scripts/Initialize.cmake"],
+            "problemMatcher": []
+        },
+        {
+            "label": "vcpkg-update",
+            "detail": "vcpkg 本体を更新します。vcpkg.json のバージョン指定と builtin-baseline は維持します。",
+            "type": "process",
+            "command": "cmake",
+            "args": ["-P", "scripts/UpdateVcpkg.cmake"],
+            "problemMatcher": []
+        }
     ]
 }
