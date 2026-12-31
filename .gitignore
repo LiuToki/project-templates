@@ -1,41 +1,16 @@
-# Prerequisites
-*.d
-
-# Compiled Object files
-*.slo
-*.lo
-*.o
-*.obj
-
-# Precompiled Headers
-*.gch
-*.pch
-
-# Compiled Dynamic libraries
-*.so
-*.dylib
-*.dll
-
-# Fortran module files
-*.mod
-*.smod
-
-# Compiled Static libraries
-*.lai
-*.la
-*.a
-*.lib
-
-# Executables
-*.exe
-*.out
-*.app
-
 # Directories
-build
-debug
-release
-.vs
+/build/
+/install/
+/dist/
+
+# CMake
+# 開発者個人のプリセットは管理対象外とする.
+/CMakeUserPresets.json
+
+# Visual Studio
+.vs/
 
 # External
-
+# external/ は直接管理する外部ライブラリも配置するため除外しない.
+# vcpkg は Git submodule として管理する.
+# vcpkg_installed/ は build/ 以下に生成される.
