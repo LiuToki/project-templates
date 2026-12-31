@@ -1,75 +1,57 @@
-<h1 align="center">cpp-vcpkg</h1>
+<h1 align="center">{{PRODUCT_NAME}}</h1>
 
 <div align="center">
-    <strong>A minimam starter for cpp + vcpkg</strong>
+    <strong>{{PRODUCT_SUB_TITLE}}</strong>
 </div>
 
 <br/>
 
 <div align="center">
     <sub>
-        This template using C++ with vcpkg.
+        {{PRODUCT_DESCRIPTION}}
     </sub>
 </div>
 
-<br/>
+## Overview
 
-## Table of Contents
-- [Requirements](#requirements)
-- [Installation](#installation)
-- [Initialize](#initialize)
-- [Build](#build)
-- [Author](#author)
-- [License](#license)
+<!-- 製品の概要 -->
+
+## Features
+
+<!-- 主な機能 -->
+
+- {{FEATURE_NAME}}
 
 ## Requirements
-cpp-vcpkgでは下記のパッケージが必要になります。
-- C++
-- CMake >= 3.14
-- vcpkg
+
+<!-- 動作環境・依存ソフトウェア -->
 
 ## Installation
-- clone  
-```  
-    $ git clone -b cpp-vcpkg https://github.com/LiuToki/project-templates.git  
-```
 
-- zip  
-```
-    $ wget https://github.com/LiuToki/project-templates/archive/refs/heads/cpp-vcpkg.zip  
-    $ unzip cpp-vcpkg.zip
-```
-## Initialize
-- clone
-```
-$ git submodule init
-$ git submodule update
-```
-- zip  
-```
-$ git init
-$ git submodule init
-$ git submodule add https://github.com/microsoft/vcpkg.git libs/vcpkg
-```
+<!-- 取得方法・インストール手順 -->
 
-## Build
-- CMake >= 3.21
-```
-$ cmake --build --preset <preset_name>
-```
+## Usage
 
-- otherwise
-```
-$ cmake --preset <preset_name>
-$ cmake --build --preset <preset_name>
-```
+<!-- 基本的な使用方法 -->
 
-## Author
-[LiuToki](https://github.com/LiuToki)
+## Components
+
+<!-- 複数のソフトウェアで構成される場合に記載する -->
+
+| Component | Description |
+|---|---|
+| {{COMPONENT_NAME}} | {{COMPONENT_DESCRIPTION}} |
+
+## Documentation
+
+- [Development Guide](docs/development/cpp-vcpkg/README.md)
+- [Changelog](CHANGELOG.md)
+- [Version](VERSION)
+
+## Authors
+
+- [{{AUTHOR_NAME}}]({{AUTHOR_URL}})
 
 ## License
-[MIT](./LICENCE)
 
-# 開発者向け
-## フォルダ分けについて
-ルートディレクトリにプロジェクトごとにフォルダを作るようにしました
+[{{LICENSE_NAME}}]({{LICENSE_PATH}})
