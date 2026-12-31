@@ -1,93 +1,120 @@
 {
-	"version": 4,
+	"version": 10,
+	"$comment": [
+		"設定の説明に $comment を使うため、スキーマはバージョン 10 を指定する。",
+		"cmakeMinimumRequired はプロジェクトで必要な CMake のバージョン。変更時はルートの CMakeLists.txt と scripts/ の指定も確認する。"
+	],
 	"cmakeMinimumRequired": {
-		"major": 3,
-		"minor": 24,
-		"patch": 0
+		"major": 4,
+		"minor": 5,
+		"patch": 2
 	},
 	"configurePresets": [
 		{
 			"name": "base",
+			"$comment": [
+				"構成ごとにビルド先を分け、CMake のキャッシュと vcpkg のインストール先が混在するのを防ぐ。",
+				"初回の構成前に cmake -P scripts/Initialize.cmake を実行し、external/vcpkg を用意する。",
+				"テスト専用の依存先は vcpkg.json の features.tests.dependencies に追加する。BUILD_TESTING が ON の構成だけで使用する。"
+			],
 			"description": "The base settings",
 			"hidden": true,
-			"generator": "Visual Studio 17 2022",
 			"binaryDir": "${sourceDir}/build/${presetName}",
 			"cacheVariables": {
 				"CMAKE_TOOLCHAIN_FILE": {
-					"value": "${sourceDir}/libs/vcpkg/scripts/buildsystems/vcpkg.cmake",
+					"value": "${sourceDir}/external/vcpkg/scripts/buildsystems/vcpkg.cmake",
 					"type": "FILEPATH"
-				}
-			},
+				},
+				"BUILD_TESTING": "OFF"
+			}
+		},
+		{
+			"name": "windows-base",
+			"$comment": "Visual Studio は複数の構成を扱えるが、ここでは各プリセットを 1 構成に限定する。CMAKE_CONFIGURATION_TYPES と buildPresets の configuration を揃える。",
+			"description": "The base settings for Windows",
+			"hidden": true,
+			"inherits": "base",
+			"generator": "Visual Studio 18 2026",
 			"condition": {
 				"type": "equals",
 				"lhs": "${hostSystemName}",
 				"rhs": "Windows"
+			},
+			"vendor": {
+				"microsoft.com/VisualStudioSettings/CMake/1.0": {
+					"hostOS": [ "Windows" ]
+				}
+			}
+		},
+		{
+			"name": "windows-x64-base",
+			"$comment": "対象アーキテクチャを変更する場合は、派生プリセットの VCPKG_TARGET_TRIPLET と ASan ランタイムのファイル名も確認する。",
+			"description": "The base settings for Windows x64",
+			"hidden": true,
+			"inherits": "windows-base",
+			"architecture": {
+				"value": "x64",
+				"strategy": "set"
 			}
 		},
 		{
 			"name": "windows-x64-debug",
+			"$comment": "Debug は MSVC ランタイムを /MDd、vcpkg のライブラリを動的リンクに揃える。リンク方式を変えるときは両方を確認する。",
 			"displayName": "Windows x64 Debug Dynamic",
-			"description": "Sets MSVC generator, compilers, x64 architecture, build and install directory, debug build type",
-			"inherits": "base",
-			"architecture": {
-				"value": "x64",
-				"strategy": "external"
-			},
+			"description": "Windows x64 debug build with dynamic linking",
+			"inherits": "windows-x64-base",
 			"cacheVariables": {
-				"CMAKE_BUILD_TYPE": "Debug",
 				"CMAKE_CONFIGURATION_TYPES": "Debug",
-				"VCPKG_TARGET_TRIPLET": "x64-windows",
-				"VCPKG_HOST_TRIPLET": "x64-windows"
-			},
-			"vendor": {
-				"microsoft.com/VisualStudioSettings/CMake/1.0": {
-					"hostOS": [ "Windows" ]
-				}
+				"CMAKE_MSVC_RUNTIME_LIBRARY": "MultiThreadedDebugDLL",
+				"VCPKG_TARGET_TRIPLET": "x64-windows"
 			}
 		},
 		{
 			"name": "windows-x64-debug-test",
+			"$comment": "テスト実行ファイルをビルドに加える。テストの実行まで含める場合は verify-windows-x64 を使う。",
 			"displayName": "Windows x64 Debug Dynamic Test",
-			"description": "Sets MSVC generator, compilers, x64 architecture, build and install directory, debug build type",
+			"description": "Windows x64 debug build with tests enabled",
 			"inherits": "windows-x64-debug",
 			"cacheVariables": {
 				"BUILD_TESTING": "ON"
-			},
-			"vendor": {
-				"microsoft.com/VisualStudioSettings/CMake/1.0": {
-					"hostOS": [ "Windows" ]
-				}
+			}
+		},
+		{
+			"name": "windows-x64-debug-test-asan",
+			"$comment": "アプリとテストで AddressSanitizer を有効にする。自作ライブラリも検査する場合は、ENABLE_ASAN が ON のときに enable_address_sanitizer(<ライブラリのターゲット名>) を呼ぶ。MSVC で併用できない /RTC とインクリメンタルリンクは cmake/AddressSanitizer.cmake で無効にする。",
+			"displayName": "Windows x64 Debug Dynamic Test (ASan)",
+			"description": "Windows x64 debug build with tests and AddressSanitizer",
+			"inherits": "windows-x64-debug-test",
+			"cacheVariables": {
+				"ENABLE_ASAN": "ON"
 			}
 		},
 		{
 			"name": "windows-x64-release",
+			"$comment": [
+				"最適化したコードを後から解析できるように RelWithDebInfo を使う。PDB はビルド先で実行ファイルと一緒に保管し、配布対象から外す。",
+				"MSVC ランタイムは /MT、vcpkg のライブラリは x64-windows-static で静的リンクに揃える。",
+				"installDir は cmake --install の配置先。Release のビルドだけでは配置されない。"
+			],
 			"displayName": "Windows x64 Release Static",
-			"description": "Sets MSVC generator, compilers, x64 architecture, build and install directory, release build type",
-			"inherits": "windows-x64-debug",
-			"installDir": "${sourceDir}/bin",
+			"description": "Windows x64 optimized build with static linking and debug information",
+			"inherits": "windows-x64-base",
+			"installDir": "${sourceDir}/install/${presetName}",
 			"cacheVariables": {
-				"CMAKE_BUILD_TYPE": "RelWithDebInfo",
 				"CMAKE_CONFIGURATION_TYPES": "RelWithDebInfo",
-				"VCPKG_TARGET_TRIPLET": "x64-windows-static",
-				"VCPKG_HOST_TRIPLET": "x64-windows-static"
+				"CMAKE_MSVC_RUNTIME_LIBRARY": "MultiThreaded",
+				"VCPKG_TARGET_TRIPLET": "x64-windows-static"
 			}
 		},
 		{
-			"name": "linux-x64-debug",
-			"displayName": "Linux x64 Debug Dynamic",
-			"description": "Sets Ninja generator, compilers, x64 architecture, build and install directory, debug build type",
+			"name": "linux-base",
+			"$comment": "単一構成の Ninja を使うため、CMAKE_BUILD_TYPE でビルド前に Debug または RelWithDebInfo を選ぶ。",
+			"description": "The base settings for Linux",
+			"hidden": true,
+			"inherits": "base",
 			"generator": "Ninja",
-			"architecture": {
-				"value": "x64",
-				"strategy": "external"
-			},
 			"cacheVariables": {
-				"CMAKE_BUILD_TYPE": "Debug",
-				"CMAKE_CONFIGURATION_TYPES": "Debug",
-				"CMAKE_C_COMPILER": "gcc",
-				"CMAKE_CXX_COMPILER": "g++",
-				"VCPKG_TARGET_TRIPLET": "x64-linux",
-				"VCPKG_HOST_TRIPLET": "x64-linux"
+				"CMAKE_CXX_COMPILER": "g++"
 			},
 			"condition": {
 				"type": "equals",
@@ -96,31 +123,66 @@
 			}
 		},
 		{
+			"name": "linux-x64-base",
+			"$comment": "Ninja には -A を渡さない。strategy が external の場合、実際の対象アーキテクチャはコンパイラやツールチェーンで決まる。",
+			"description": "The base settings for Linux x64",
+			"hidden": true,
+			"inherits": "linux-base",
+			"architecture": {
+				"value": "x64",
+				"strategy": "external"
+			}
+		},
+		{
+			"name": "linux-x64-debug",
+			"$comment": "Debug では vcpkg の共有ライブラリを使う。テストと ASan の構成もこのトリプレットを継承する。",
+			"displayName": "Linux x64 Debug Dynamic",
+			"description": "Linux x64 debug build with dynamic linking",
+			"inherits": "linux-x64-base",
+			"cacheVariables": {
+				"CMAKE_BUILD_TYPE": "Debug",
+				"VCPKG_TARGET_TRIPLET": "x64-linux-dynamic"
+			}
+		},
+		{
 			"name": "linux-x64-debug-test",
 			"displayName": "Linux x64 Debug Dynamic Test",
-			"description": "Sets Ninja generator, compilers, x64 architecture, build and install directory, debug build type",
+			"description": "Linux x64 debug build with tests enabled",
 			"inherits": "linux-x64-debug",
 			"cacheVariables": {
 				"BUILD_TESTING": "ON"
 			}
 		},
 		{
+			"name": "linux-x64-debug-test-asan",
+			"$comment": "アプリとテストで AddressSanitizer を有効にする。自作ライブラリも検査する場合は、ENABLE_ASAN が ON のときに enable_address_sanitizer(<ライブラリのターゲット名>) を呼ぶ。",
+			"displayName": "Linux x64 Debug Dynamic Test (ASan)",
+			"description": "Linux x64 debug build with tests and AddressSanitizer",
+			"inherits": "linux-x64-debug-test",
+			"cacheVariables": {
+				"ENABLE_ASAN": "ON"
+			}
+		},
+		{
 			"name": "linux-x64-release",
+			"$comment": [
+				"vcpkg のライブラリを x64-linux で静的リンクする。OS や C++ ランタイムへの動的依存は残り得る。",
+				"RelWithDebInfo ではリンク後に objcopy で .debug を分離する。自作共有ライブラリにも configure_artifact() を指定し、.debug はビルド先で保管する。"
+			],
 			"displayName": "Linux x64 Release Static",
-			"description": "Sets Ninja generator, compilers, x64 architecture, build and install directory, release build type",
-			"inherits": "linux-x64-debug",
-			"installDir": "${sourceDir}/bin",
+			"description": "Linux x64 optimized build with static linking and debug information",
+			"inherits": "linux-x64-base",
+			"installDir": "${sourceDir}/install/${presetName}",
 			"cacheVariables": {
 				"CMAKE_BUILD_TYPE": "RelWithDebInfo",
-				"CMAKE_CONFIGURATION_TYPES": "RelWithDebInfo",
-				"VCPKG_TARGET_TRIPLET": "x64-linux-static",
-				"VCPKG_HOST_TRIPLET": "x64-linux-static"
+				"VCPKG_TARGET_TRIPLET": "x64-linux"
 			}
 		}
 	],
 	"buildPresets": [
 		{
 			"name": "build-windows-base",
+			"$comment": "-verbose はビルドログを詳しく表示する。同じ configurePreset を参照するので、通常版とビルド先を共有する。",
 			"hidden": true,
 			"condition": {
 			  "type": "equals",
@@ -133,25 +195,62 @@
 			"inherits": "build-windows-base",
 			"displayName": "Debug",
 			"description": "Windows x64 Debug",
-			"configurePreset": "windows-x64-debug"
+			"configurePreset": "windows-x64-debug",
+			"configuration": "Debug"
 		},
 		{
 			"name": "windows-x64-debug-verbose",
-			"inherits": "build-windows-base",
-			"displayName": "Debug",
+			"inherits": "windows-x64-debug",
+			"displayName": "Debug (Verbose)",
 			"description": "Verbose Windows x64 Debug",
-			"configurePreset": "windows-x64-debug",
-			"nativeToolOptions": [ "-v" ]
+			"verbose": true
+		},
+		{
+			"name": "windows-x64-debug-test",
+			"inherits": "windows-x64-debug",
+			"displayName": "Debug + Tests",
+			"description": "Windows x64 Debug with tests",
+			"configurePreset": "windows-x64-debug-test"
+		},
+		{
+			"name": "windows-x64-debug-test-verbose",
+			"inherits": "windows-x64-debug-test",
+			"displayName": "Debug + Tests (Verbose)",
+			"description": "Verbose Windows x64 Debug + Tests",
+			"verbose": true
+		},
+		{
+			"name": "windows-x64-debug-test-asan",
+			"inherits": "windows-x64-debug-test",
+			"displayName": "Debug + Tests + ASan",
+			"description": "Windows x64 Debug with tests and AddressSanitizer",
+			"configurePreset": "windows-x64-debug-test-asan"
+		},
+		{
+			"name": "windows-x64-debug-test-asan-verbose",
+			"inherits": "windows-x64-debug-test-asan",
+			"displayName": "Debug + Tests + ASan (Verbose)",
+			"description": "Verbose Windows x64 Debug + Tests + ASan",
+			"verbose": true
 		},
 		{
 			"name": "windows-x64-release",
 			"inherits": "build-windows-base",
 			"displayName": "Release",
 			"description": "Windows x64 Release",
-			"configurePreset": "windows-x64-release"
+			"configurePreset": "windows-x64-release",
+			"configuration": "RelWithDebInfo"
+		},
+		{
+			"name": "windows-x64-release-verbose",
+			"inherits": "windows-x64-release",
+			"displayName": "Release (Verbose)",
+			"description": "Verbose Windows x64 Release",
+			"verbose": true
 		},
 		{
 			"name": "build-linux-base",
+			"$comment": "構成を追加する場合は configurePreset に対応する構成プリセット名を指定する。-verbose でも同じビルド先を使う。",
 			"hidden": true,
 			"condition": {
 			  "type": "equals",
@@ -168,11 +267,38 @@
 		},
 		{
 			"name": "linux-x64-debug-verbose",
-			"inherits": "build-linux-base",
-			"displayName": "Debug",
+			"inherits": "linux-x64-debug",
+			"displayName": "Debug (Verbose)",
 			"description": "Verbose Linux x64 Debug",
-			"configurePreset": "linux-x64-debug",
-			"nativeToolOptions": [ "-v" ]
+			"verbose": true
+		},
+		{
+			"name": "linux-x64-debug-test",
+			"inherits": "linux-x64-debug",
+			"displayName": "Debug + Tests",
+			"description": "Linux x64 Debug with tests",
+			"configurePreset": "linux-x64-debug-test"
+		},
+		{
+			"name": "linux-x64-debug-test-verbose",
+			"inherits": "linux-x64-debug-test",
+			"displayName": "Debug + Tests (Verbose)",
+			"description": "Verbose Linux x64 Debug + Tests",
+			"verbose": true
+		},
+		{
+			"name": "linux-x64-debug-test-asan",
+			"inherits": "linux-x64-debug-test",
+			"displayName": "Debug + Tests + ASan",
+			"description": "Linux x64 Debug with tests and AddressSanitizer",
+			"configurePreset": "linux-x64-debug-test-asan"
+		},
+		{
+			"name": "linux-x64-debug-test-asan-verbose",
+			"inherits": "linux-x64-debug-test-asan",
+			"displayName": "Debug + Tests + ASan (Verbose)",
+			"description": "Verbose Linux x64 Debug + Tests + ASan",
+			"verbose": true
 		},
 		{
 			"name": "linux-x64-release",
@@ -180,11 +306,19 @@
 			"displayName": "Release",
 			"description": "Linux x64 Release",
 			"configurePreset": "linux-x64-release"
+		},
+		{
+			"name": "linux-x64-release-verbose",
+			"inherits": "linux-x64-release",
+			"displayName": "Release (Verbose)",
+			"description": "Verbose Linux x64 Release",
+			"verbose": true
 		}
 	],
 	"testPresets": [
 		{
 			"name": "test-windows-x64",
+			"$comment": "テストの登録漏れを検出するため、テストが 0 件ならエラーにする。最初の失敗で停止し、失敗したテストの出力を表示する。",
 			"description": "Enable output on failure",
 			"configurePreset": "windows-x64-debug-test",
 			"output": {
@@ -198,10 +332,34 @@
 				"type": "equals",
 				"lhs": "${hostSystemName}",
 				"rhs": "Windows"
+			},
+			"configuration": "Debug"
+		},
+		{
+			"name": "test-windows-x64-verbose",
+			"inherits": "test-windows-x64",
+			"description": "Show verbose output for all tests",
+			"output": {
+				"verbosity": "verbose"
+			}
+		},
+		{
+			"name": "test-windows-x64-asan",
+			"inherits": "test-windows-x64",
+			"description": "Run tests with AddressSanitizer",
+			"configurePreset": "windows-x64-debug-test-asan"
+		},
+		{
+			"name": "test-windows-x64-asan-verbose",
+			"inherits": "test-windows-x64-asan",
+			"description": "Show verbose output for AddressSanitizer tests",
+			"output": {
+				"verbosity": "verbose"
 			}
 		},
 		{
 			"name": "test-linux-x64",
+			"$comment": "出力と失敗時の動作を Windows と共通化している。継承元を変更すると Linux のテストにも影響する。",
 			"inherits": "test-windows-x64",
 			"configurePreset": "linux-x64-debug-test",
 			"condition": {
@@ -209,6 +367,200 @@
 				"lhs": "${hostSystemName}",
 				"rhs": "Linux"
 			}
+		},
+		{
+			"name": "test-linux-x64-verbose",
+			"inherits": "test-linux-x64",
+			"description": "Show verbose output for all tests",
+			"output": {
+				"verbosity": "verbose"
+			}
+		},
+		{
+			"name": "test-linux-x64-asan",
+			"inherits": "test-linux-x64",
+			"description": "Run tests with AddressSanitizer",
+			"configurePreset": "linux-x64-debug-test-asan"
+		},
+		{
+			"name": "test-linux-x64-asan-verbose",
+			"inherits": "test-linux-x64-asan",
+			"description": "Show verbose output for AddressSanitizer tests",
+			"output": {
+				"verbosity": "verbose"
+			}
+		}
+	],
+	"workflowPresets": [
+		{
+			"name": "build-windows-x64-debug",
+			"$comment": "両 OS とも build- は構成とビルド、verify- はさらにテストまで実行する。配布用のインストールは別途行う。",
+			"displayName": "Windows x64 Debug",
+			"steps": [
+				{ "type": "configure", "name": "windows-x64-debug" },
+				{ "type": "build", "name": "windows-x64-debug" }
+			]
+		},
+		{
+			"name": "build-windows-x64-debug-verbose",
+			"displayName": "Windows x64 Debug (Verbose)",
+			"steps": [
+				{ "type": "configure", "name": "windows-x64-debug" },
+				{ "type": "build", "name": "windows-x64-debug-verbose" }
+			]
+		},
+		{
+			"name": "build-windows-x64-debug-test",
+			"displayName": "Windows x64 Debug with Tests (Build Only)",
+			"steps": [
+				{ "type": "configure", "name": "windows-x64-debug-test" },
+				{ "type": "build", "name": "windows-x64-debug-test" }
+			]
+		},
+		{
+			"name": "build-windows-x64-debug-test-asan",
+			"displayName": "Windows x64 Debug with Tests and ASan (Build Only)",
+			"steps": [
+				{ "type": "configure", "name": "windows-x64-debug-test-asan" },
+				{ "type": "build", "name": "windows-x64-debug-test-asan" }
+			]
+		},
+		{
+			"name": "build-windows-x64-release",
+			"displayName": "Windows x64 Release",
+			"steps": [
+				{ "type": "configure", "name": "windows-x64-release" },
+				{ "type": "build", "name": "windows-x64-release" }
+			]
+		},
+		{
+			"name": "build-windows-x64-release-verbose",
+			"displayName": "Windows x64 Release (Verbose)",
+			"steps": [
+				{ "type": "configure", "name": "windows-x64-release" },
+				{ "type": "build", "name": "windows-x64-release-verbose" }
+			]
+		},
+		{
+			"name": "verify-windows-x64",
+			"$comment": "ワークフローを追加するときは、build と test の両方が先頭の configure ステップと同じ構成プリセットを参照するようにする。",
+			"displayName": "Windows x64 Build and Test",
+			"steps": [
+				{ "type": "configure", "name": "windows-x64-debug-test" },
+				{ "type": "build", "name": "windows-x64-debug-test" },
+				{ "type": "test", "name": "test-windows-x64" }
+			]
+		},
+		{
+			"name": "verify-windows-x64-verbose",
+			"displayName": "Windows x64 Build and Test (Verbose)",
+			"steps": [
+				{ "type": "configure", "name": "windows-x64-debug-test" },
+				{ "type": "build", "name": "windows-x64-debug-test-verbose" },
+				{ "type": "test", "name": "test-windows-x64-verbose" }
+			]
+		},
+		{
+			"name": "verify-windows-x64-asan",
+			"displayName": "Windows x64 Build and Test with ASan",
+			"steps": [
+				{ "type": "configure", "name": "windows-x64-debug-test-asan" },
+				{ "type": "build", "name": "windows-x64-debug-test-asan" },
+				{ "type": "test", "name": "test-windows-x64-asan" }
+			]
+		},
+		{
+			"name": "verify-windows-x64-asan-verbose",
+			"displayName": "Windows x64 Build and Test with ASan (Verbose)",
+			"steps": [
+				{ "type": "configure", "name": "windows-x64-debug-test-asan" },
+				{ "type": "build", "name": "windows-x64-debug-test-asan-verbose" },
+				{ "type": "test", "name": "test-windows-x64-asan-verbose" }
+			]
+		},
+		{
+			"name": "build-linux-x64-debug",
+			"displayName": "Linux x64 Debug",
+			"steps": [
+				{ "type": "configure", "name": "linux-x64-debug" },
+				{ "type": "build", "name": "linux-x64-debug" }
+			]
+		},
+		{
+			"name": "build-linux-x64-debug-verbose",
+			"displayName": "Linux x64 Debug (Verbose)",
+			"steps": [
+				{ "type": "configure", "name": "linux-x64-debug" },
+				{ "type": "build", "name": "linux-x64-debug-verbose" }
+			]
+		},
+		{
+			"name": "build-linux-x64-debug-test",
+			"displayName": "Linux x64 Debug with Tests (Build Only)",
+			"steps": [
+				{ "type": "configure", "name": "linux-x64-debug-test" },
+				{ "type": "build", "name": "linux-x64-debug-test" }
+			]
+		},
+		{
+			"name": "build-linux-x64-debug-test-asan",
+			"displayName": "Linux x64 Debug with Tests and ASan (Build Only)",
+			"steps": [
+				{ "type": "configure", "name": "linux-x64-debug-test-asan" },
+				{ "type": "build", "name": "linux-x64-debug-test-asan" }
+			]
+		},
+		{
+			"name": "build-linux-x64-release",
+			"displayName": "Linux x64 Release",
+			"steps": [
+				{ "type": "configure", "name": "linux-x64-release" },
+				{ "type": "build", "name": "linux-x64-release" }
+			]
+		},
+		{
+			"name": "build-linux-x64-release-verbose",
+			"displayName": "Linux x64 Release (Verbose)",
+			"steps": [
+				{ "type": "configure", "name": "linux-x64-release" },
+				{ "type": "build", "name": "linux-x64-release-verbose" }
+			]
+		},
+		{
+			"name": "verify-linux-x64",
+			"displayName": "Linux x64 Build and Test",
+			"steps": [
+				{ "type": "configure", "name": "linux-x64-debug-test" },
+				{ "type": "build", "name": "linux-x64-debug-test" },
+				{ "type": "test", "name": "test-linux-x64" }
+			]
+		},
+		{
+			"name": "verify-linux-x64-verbose",
+			"displayName": "Linux x64 Build and Test (Verbose)",
+			"steps": [
+				{ "type": "configure", "name": "linux-x64-debug-test" },
+				{ "type": "build", "name": "linux-x64-debug-test-verbose" },
+				{ "type": "test", "name": "test-linux-x64-verbose" }
+			]
+		},
+		{
+			"name": "verify-linux-x64-asan",
+			"displayName": "Linux x64 Build and Test with ASan",
+			"steps": [
+				{ "type": "configure", "name": "linux-x64-debug-test-asan" },
+				{ "type": "build", "name": "linux-x64-debug-test-asan" },
+				{ "type": "test", "name": "test-linux-x64-asan" }
+			]
+		},
+		{
+			"name": "verify-linux-x64-asan-verbose",
+			"displayName": "Linux x64 Build and Test with ASan (Verbose)",
+			"steps": [
+				{ "type": "configure", "name": "linux-x64-debug-test-asan" },
+				{ "type": "build", "name": "linux-x64-debug-test-asan-verbose" },
+				{ "type": "test", "name": "test-linux-x64-asan-verbose" }
+			]
 		}
 	]
 }

@@ -1,0 +1,9 @@
+{
+    "dependencies": [],
+    "features": {
+        "tests": {
+            "description": "Dependencies for tests",
+            "dependencies": []
+        }
+    }
+}
